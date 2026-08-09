@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#0b1020" />
+<title>우리 차 어디?</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" href="img/icon.png" />
+<link rel="apple-touch-icon" href="img/icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="차어디" />
+<style>
+  :root{
+    --bg:#0b1020; --card:#161c2e; --card2:#1e263c; --line:#2a3350;
+    --txt:#eef2ff; --sub:#9aa6c7; --accent:#5b8cff; --accent2:#38d39f;
+    --warn:#ffb020; --danger:#ff5d6c; --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    overscroll-behavior-y:contain;
+  }
+  .app{max-width:520px; margin:0 auto; padding:16px 16px 90px; min-height:100%}
+  h1{font-size:20px; margin:6px 2px 14px; letter-spacing:-.3px}
+  .muted{color:var(--sub)}
+  .row{display:flex; gap:10px}
+  .grow{flex:1}
+  button{font:inherit; color:inherit; border:0; background:none; cursor:pointer}
+  .btn{background:var(--accent); color:#fff; padding:14px; border-radius:14px; font-weight:700; width:100%; font-size:16px}
+  .btn.sec{background:var(--card2); color:var(--txt); border:1px solid var(--line)}
+  .btn.ghost{background:transparent; color:var(--sub); border:1px solid var(--line)}
+  .btn:active{transform:scale(.98)}
+
+  /* car cards */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px}
+  .car-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+  .car-name{font-size:17px; font-weight:800; display:flex; align-items:center; gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .badge{font-size:12px; padding:4px 9px; border-radius:999px; background:var(--card2); color:var(--sub); border:1px solid var(--line)}
+  .loc{font-size:22px; font-weight:800; letter-spacing:-.4px; margin:2px 0 4px; line-height:1.25}
+  .meta{font-size:13px; color:var(--sub)}
+  .thumb{margin-top:12px; border-radius:12px; overflow:hidden; position:relative; background:var(--card2); border:1px solid var(--line)}
+  .thumb img{display:block; width:100%}
+  .thumb .ph{padding:26px; text-align:center; color:var(--sub); font-size:13px}
+  .pin{position:absolute; width:26px; height:26px; transform:translate(-50%,-100%); pointer-events:none; filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+  .empty{color:var(--sub); font-size:16px; padding:6px 0}
+
+  /* bottom bar */
+  .fab{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom));
+       width:min(520px,calc(100% - 32px)); }
+
+  /* sheet / screens */
+  .screen{position:fixed; inset:0; background:var(--bg); z-index:20; display:none; flex-direction:column}
+  .screen.on{display:flex}
+  .sc-head{display:flex; align-items:center; gap:10px; padding:14px 14px 8px}
+  .sc-head h2{font-size:18px; margin:0; flex:1}
+  .x{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:18px}
+  .sc-body{flex:1; overflow:auto; padding:6px 16px 16px}
+  .sc-foot{padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+
+  .seg{display:flex; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; gap:4px; margin:6px 0 14px}
+  .seg button{flex:1; padding:11px; border-radius:10px; color:var(--sub); font-weight:700; font-size:15px}
+  .seg button.on{background:var(--accent); color:#fff}
+
+  label.fld{display:block; font-size:13px; color:var(--sub); margin:14px 2px 6px}
+  input[type=text]{width:100%; padding:14px; border-radius:12px; background:var(--card); border:1px solid var(--line); color:var(--txt); font-size:16px}
+  input::placeholder{color:#5b678a}
+
+  .planwrap{position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:var(--card2); touch-action:manipulation}
+  .planwrap img{display:block; width:100%; user-select:none; -webkit-user-drag:none}
+  .planwrap .ph{padding:60px 20px; text-align:center; color:var(--sub); font-size:14px; line-height:1.6}
+  .hint{font-size:13px; color:var(--sub); margin:8px 2px 0; text-align:center}
+
+  .chip{display:inline-flex; gap:8px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--card); border:1px solid var(--line); width:100%; font-size:16px; font-weight:700; margin-bottom:10px}
+  .chip .dot{width:12px;height:12px}
+  .center{display:flex; flex-direction:column; justify-content:center; min-height:100%}
+  .who button{margin-bottom:10px}
+  .link{color:var(--accent); text-decoration:underline; font-size:13px}
+  .banner{background:var(--card2); border:1px solid var(--warn); color:var(--warn); padding:12px 14px; border-radius:12px; font-size:13px; margin-bottom:14px; line-height:1.5}
+</style>
+</head>
+<body>
+
+<!-- ===================== 메인(현황) ===================== -->
+<div class="app" id="mainApp" style="display:none">
+  <h1>🚗 우리 차 어디?</h1>
+  <div id="cards"></div>
+  <div class="fab"><button class="btn" id="btnRecord">＋ 위치 기록하기</button></div>
+</div>
+
+<!-- ===================== 최초: 나 고르기 ===================== -->
+<div class="app center" id="onboard" style="display:none">
+  <h1>누구세요? 🙂</h1>
+  <p class="muted">한 번만 고르면 이 폰에 저장돼요. 기록할 때 "누가 세웠는지" 표시에 쓰여요.</p>
+  <div class="who" id="whoBtns"></div>
+</div>
+
+<!-- ===================== 기록 화면 ===================== -->
+<div class="screen" id="recScreen">
+  <div class="sc-head">
+    <button class="x" data-close>‹</button>
+    <h2>위치 기록</h2>
+  </div>
+  <div class="sc-body">
+    <label class="fld">어느 차예요?</label>
+    <div id="carPick"></div>
+
+    <div class="seg" id="modeSeg">
+      <button data-mode="apartment" class="on">🏠 아파트</button>
+      <button data-mode="external">📍 외부</button>
+    </div>
+
+    <!-- 아파트 -->
+    <div id="paneApt">
+      <div class="seg" id="floorSeg">
+        <button data-floor="ground" class="on">지상</button>
+        <button data-floor="b1">지하1</button>
+        <button data-floor="b2">지하2</button>
+      </div>
+      <div class="planwrap" id="planwrap">
+        <div class="ph" id="planPh">평면도 불러오는 중…</div>
+        <img id="planImg" style="display:none" alt="평면도" />
+        <img class="pin" id="planPin" style="display:none" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 34'><path d='M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 34 12 34s12-13.4 12-22.1C24 5.3 18.6 0 12 0z' fill='%23ff5d6c'/><circle cx='12' cy='12' r='5' fill='white'/></svg>" />
+      </div>
+      <div class="hint">세운 자리를 손가락으로 콕 눌러요 👆</div>
+      <label class="fld">메모 (선택) — 기둥번호·엘리베이터 등</label>
+      <input type="text" id="aptNote" placeholder="예: 기둥 B-12 옆, 3번 엘리베이터 앞" />
+    </div>
+
+    <!-- 외부 -->
+    <div id="paneExt" style="display:none">
+      <label class="fld">어디에 세웠어요?</label>
+      <input type="text" id="extText" placeholder="예: 스타필드 하남 지하2층 파랑구역 B15" />
+    </div>
+  </div>
+  <div class="sc-foot">
+    <button class="btn" id="btnSave">저장</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue, set, get, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* ============================================================
+   ⚙️  1) 여기에 Firebase 설정을 붙여넣으세요 (아래 안내 참고)
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBzTLhQJhdyAQ07UA-VUA6khTvA1-PGdXQ",
+  authDomain: "our-car-fd6e4.firebaseapp.com",
+  databaseURL: "https://our-car-fd6e4-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "our-car-fd6e4",
+  storageBucket: "our-car-fd6e4.firebasestorage.app",
+  messagingSenderId: "696725215308",
+  appId: "1:696725215308:web:ec6870192ede015d647ce9"
+};
+
+/* ============================================================
+   ⚙️  2) 두 사람 이름 & 차 이름 (원하는 대로 수정)
+   ============================================================ */
+const PEOPLE = ["성민", "여자친구"];        // 나 고르기 버튼
+const CARS = {
+  a: { name: "1번 차", color: "#5b8cff" },
+  b: { name: "2번 차", color: "#38d39f" }
+};
+/* ============================================================ */
+
+const configured = !firebaseConfig.apiKey.startsWith("PASTE");
+let db = null;
+if (configured) {
+  const fb = initializeApp(firebaseConfig);
+  db = getDatabase(fb);
+}
+
+const $ = s => document.querySelector(s);
+const el = (t,c)=>{const e=document.createElement(t); if(c)e.className=c; return e;};
+
+/* ---- 나 고르기 ---- */
+let me = localStorage.getItem("me");
+function showOnboard(){
+  $("#onboard").style.display="flex";
+  const w=$("#whoBtns"); w.innerHTML="";
+  PEOPLE.forEach(p=>{
+    const b=el("button","btn"); b.textContent=p;
+    b.onclick=()=>{ localStorage.setItem("me",p); me=p; $("#onboard").style.display="none"; boot(); };
+    w.appendChild(b);
+  });
+}
+
+/* ---- 시간 표기 ---- */
+function ago(ts){
+  if(!ts) return "";
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60) return "방금 전";
+  const m=Math.floor(s/60); if(m<60) return `${m}분 전`;
+  const h=Math.floor(m/60); if(h<24) return `${h}시간 전`;
+  const d=Math.floor(h/24); return `${d}일 전`;
+}
+const FLOORS={ground:"지상", b1:"지하1", b2:"지하2"};
+function locLabel(st){
+  if(!st||!st.type) return null;
+  if(st.type==="external") return st.text||"외부(메모 없음)";
+  return `${FLOORS[st.floor]||"?"} 주차`;
+}
+
+/* ---- 메인 카드 렌더 ---- */
+let latest = { a:null, b:null };
+function renderCards(){
+  const box=$("#cards"); box.innerHTML="";
+  for(const key of ["a","b"]){
+    const car=CARS[key], st=latest[key];
+    const c=el("div","card");
+    const top=el("div","car-top");
+    const nm=el("div","car-name");
+    const dot=el("span","dot"); dot.style.background=car.color;
+    nm.append(dot, document.createTextNode(car.name));
+    top.appendChild(nm);
+    if(st&&st.at){ const bd=el("span","badge"); bd.textContent=ago(st.at); top.appendChild(bd); }
+    c.appendChild(top);
+
+    const label=locLabel(st);
+    if(!label){
+      const e=el("div","empty"); e.textContent="아직 기록 없음";
+      c.appendChild(e);
+    } else {
+      const l=el("div","loc"); l.textContent=label; c.appendChild(l);
+      const meta=el("div","meta");
+      const bits=[];
+      if(st.type==="apartment"&&st.note) bits.push(st.note);
+      if(st.by) bits.push(`${st.by} 기록`);
+      meta.textContent=bits.join(" · ");
+      c.appendChild(meta);
+      if(st.type==="apartment"){
+        const th=el("div","thumb");
+        const img=el("img"); img.src=`img/${st.floor}.png`;
+        const pin=el("img","pin"); pin.src=$("#planPin").src;
+        pin.style.left=(st.x*100)+"%"; pin.style.top=(st.y*100)+"%";
+        img.onerror=()=>{ th.innerHTML=""; const ph=el("div","ph"); ph.textContent=`${FLOORS[st.floor]} 평면도 (img/${st.floor}.png 넣기)`; th.appendChild(ph); };
+        img.onload=()=>{ th.appendChild(pin); };
+        th.appendChild(img);
+        c.appendChild(th);
+      }
+    }
+    box.appendChild(c);
+  }
+}
+
+/* ---- Firebase 구독 ---- */
+function subscribe(){
+  for(const key of ["a","b"]){
+    onValue(ref(db,`state/${key}`), snap=>{ latest[key]=snap.val(); renderCards(); });
+  }
+}
+
+/* ================= 기록 화면 로직 ================= */
+let rec = { car:"a", mode:"apartment", floor:"ground", x:null, y:null };
+
+function openRec(){
+  rec={ car:"a", mode:"apartment", floor:"ground", x:null, y:null };
+  // 차 선택 칩
+  const cp=$("#carPick"); cp.innerHTML="";
+  for(const key of ["a","b"]){
+    const b=el("button","chip"); b.dataset.car=key;
+    const dot=el("span","dot"); dot.style.background=CARS[key].color;
+    b.append(dot, document.createTextNode(CARS[key].name));
+    b.onclick=()=>{ rec.car=key; [...cp.children].forEach(x=>x.style.borderColor="var(--line)"); b.style.borderColor=CARS[key].color; };
+    cp.appendChild(b);
+  }
+  cp.firstChild.click();
+  setMode("apartment"); setFloor("ground");
+  $("#aptNote").value=""; $("#extText").value="";
+  hidePin();
+  $("#recScreen").classList.add("on");
+}
+function closeRec(){ $("#recScreen").classList.remove("on"); }
+
+function setMode(m){
+  rec.mode=m;
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
+  $("#paneApt").style.display = m==="apartment"?"block":"none";
+  $("#paneExt").style.display = m==="external"?"block":"none";
+}
+function setFloor(f){
+  rec.floor=f; rec.x=rec.y=null; hidePin();
+  document.querySelectorAll("#floorSeg button").forEach(b=>b.classList.toggle("on",b.dataset.floor===f));
+  const img=$("#planImg"), ph=$("#planPh");
+  img.onload=()=>{ img.style.display="block"; ph.style.display="none"; };
+  img.onerror=()=>{ img.style.display="none"; ph.style.display="block"; };
+  img.src=`img/${f}.png`;
+}
+function hidePin(){ $("#planPin").style.display="none"; }
+
+$("#planwrap").addEventListener("click",e=>{
+  if($("#planImg").style.display==="none") return; // 이미지 없으면 무시
+  const r=$("#planwrap").getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+  rec.x=Math.min(1,Math.max(0,x)); rec.y=Math.min(1,Math.max(0,y));
+  const pin=$("#planPin");
+  pin.style.left=(rec.x*100)+"%"; pin.style.top=(rec.y*100)+"%"; pin.style.display="block";
+});
+
+async function save(){
+  if(!configured){ alert("먼저 Firebase 설정을 넣어주세요 (index.html 상단)"); return; }
+  let payload;
+  if(rec.mode==="external"){
+    const t=$("#extText").value.trim();
+    if(!t){ alert("위치를 입력해주세요"); return; }
+    payload={ type:"external", text:t, by:me, at:Date.now() };
+  } else {
+    if(rec.x==null){ alert("평면도에서 세운 자리를 눌러주세요"); return; }
+    payload={ type:"apartment", floor:rec.floor, x:rec.x, y:rec.y,
+              note:$("#aptNote").value.trim()||null, by:me, at:Date.now() };
+  }
+  try{
+    await set(ref(db,`state/${rec.car}`), payload);
+    closeRec();
+  }catch(err){ alert("저장 실패: "+err.message); }
+}
+
+/* ---- 이벤트 바인딩 ---- */
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll("#floorSeg button").forEach(b=>b.onclick=()=>setFloor(b.dataset.floor));
+$("#btnRecord").onclick=openRec;
+$("#btnSave").onclick=save;
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeRec);
+
+/* ---- 부팅 ---- */
+function boot(){
+  $("#mainApp").style.display="block";
+  if(!configured){
+    const b=el("div","banner");
+    b.innerHTML="⚙️ 아직 Firebase 설정 전이에요. <b>index.html</b> 상단 firebaseConfig에 값을 넣으면 두 폰이 연결돼요.";
+    $("#mainApp").insertBefore(b, $("#cards"));
+  } else {
+    subscribe();
+  }
+  renderCards();
+}
+if(!me) showOnboard(); else boot();
+</script>
+</body>
+</html>
